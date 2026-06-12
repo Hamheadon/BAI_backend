@@ -1,0 +1,212 @@
+
+This is the plan for a ticketing mobile application built using dotnet MAUI, and uses Firebase features:
+
+- [ ] Firebase Sign in should only get the refreshed db key and load the cloud service user. That’s all
+
+Ticket purchase queue functionality
+
+Events queue
+1. Service depends on if user's requests are within ticket availability limits
+2. Can check those limits with best read of event data - within the event lock
+3. The event lock could be occupied by just one user
+4. If the event lock has a user, send them to the queue - a page using Ajax request loops to update queue position
+5. That will ensure, request first-come security and non-overloading, but can DELAY queue
+6. OR (from 3), the current crop of requests can be evaluated to see if there's room for more users.
+7. But we will add a quota of like 200, just so that we don't have to do hefty calculations of many clients, and not because we want to ensure first-come safety (already sorted with the current crop evaluation)
+
+Poll ViewModel
+- [ ] Can hold candidate post data and more (e.g vote accumulated on a poll, poll position (regarding votes comparison), and a command to cast vote))
+
+Ticket pass functionality 
+
+- [ ] Ticket passes can generate tickets that can be recalled. Have a method for generating tickets. Store dictionary of tickets.
+- [ ] Ticket passes can only be read by the owner and the event creator 
+- [ ] Tickets have keys; ID, has_been_checked_in, name, currently_checked_in (a random hash + timestamp”
+- [ ] The has_been_checked_in key is editable only by the server.  
+- [ ] The user’s sensitive data holds a dictionary of ticket IDs mapped to ticket hashes, that are used to create the barcode for checking in the ticket. (This prevents the owner from falsifying check-ins)
+- [ ] Only the user and server can read this dictionary
+- [ ] Store the checked in ticket IDs in some sensitive location for the relevant event. 
+- [ ] Ticket creation should be arithmetically verified. The db rules should check that the ticket category being reduced for the new ticket is > 0.
+- [ ] Pass writing can only be done by the server. Pass writing happens for initial pass creation, ticket creation and ticket recall.
+- [ ] Scanning the barcode simply fetches the ticket hash combo and sends it to an endpoint for checking in a user.
+- [ ] The server will handle placement into the event’s checked-in list 
+- [ ] Since the event creator has read access to the ticket passes for their event, they can seek using the relevant id placed in the checked in list in the event sensitive data side
+
+1. Update info post check in - send notification
+2. Should hold creation time 
+
+
+
+
+Event 
+
+- [ ] Update information - sending notifications
+- [ ] Implement collaborator functionality for ticket checking in, and owned events displayed  in events page, access to dashboard, and reception of event notifications.
+- [ ] Allow users to delete
+- [ ] Should have geolocation info
+- [ ] Sales data is always available for events regardless of lifecycle stage. Check in data is only available at the beginning 
+- [ ] After an event’s time has passed, ticket passes get deleted, but payment intents don’t, to ensure the validity of posters
+- [ ] Only event owner can post stories
+- [ ] All users can only post about event during its lifecycle
+- [ ] Event owners may not delete posts about their event. They may only disable new posts 
+
+
+New event page
+
+- [ ] Use the map to collect coordinates and a human readable location
+
+Ticket Pass View model 
+1. Every resulting page simply uses the same TicketPass view model
+
+
+Feed
+
+1. Will have to watch for connection changes 
+2. Account cloud or firebase service can be the one to watch for network changes
+
+Auth check points
+- [ ] Start up - token health, user file presence, user cloud presence, local data update
+- [ ] Log out - cache data cleanup
+- [ ] Log in - cache data clean up 
+
+User view model
+
+- [ ] Fetches the user’s profile picture
+- [ ] Stores a user object which pretty much has everything necessary 
+- [ ] Finds cached pfps 
+Chat Message
+- [ ] May only need properties: sender, text, and timestamp 
+Chat
+- [ ] Stores messages, members and pinned messages. 
+- [ ] Can send and delete messages and also add and remove members
+- [ ] Is either a gc or individual chat
+- [ ] Chat refs are separated into group chats and one on ones
+
+Chat VM
+
+- [ ] Has functionality to get the other user’s ID
+- [ ] If it’s not a group chat, it should check itself whether the user cache has the user’s image  (passing the user ID gotten from above)
+- [ ] It should separate loading user VMs from the rest 
+- [ ] When sending messages, it should unsubscribe from the topic then resubscribe
+
+
+
+104 48 255
+Notifications service
+- [ ] Refresh device token on every post-app-start authentication. 
+- [ ] This token is sent securely to the backend with relevant user data
+- [ ] Allow users to see active devices (device tokens logged for the user)
+- [ ]  Notifications will be for new followers, new ticket sales, new events created by followed organisers (provided notifications are switched on for them), new checkins, event dates approaching for creator 
+- [ ] Organiser-based notifications use compound tags where the creator id is prepended with the relevant category. E.g., for a new event, you may have the creator publish to newEvent_<creator_id>
+- [ ] Tag Subscriptions are stored in the user’s sensitive data
+- [ ] Logging out will have the backend disassociate the device with all the tags and disassociate the device token with the user
+
+Other event scrollable pages
+- [ ] Make events vm a transient
+- [ ] Scrollable reached by hitting search button has a search bar and filter options (at the top of the grid)
+- [ ] Filter buttons include by proximity, or tag
+- [ ] Implement pseudo binding context, that each scrollable uses to fetch new events.
+- [ ] Each scrollable will instead have its own observable collection to do custom presentation
+- [ ] Actually, no custom presentation for broken down events (e.g todays, weekly), just more events that suit the criteria in a continuously increasing list. They have the same presentation functionality as the profile page
+- [ ] Get passed the events view model 
+- [ ] Tell the events vm to load more events and give them a new collection each page can load into its own
+- [ ] The state of loaded events persists for everyone e.g (current load amounts); batch counts become static
+
+
+Event Posts
+- [ ] Users can make posts about events they’re currently attending
+- [ ] They can create posts from their profile, they can also do so from the ticket pass
+- [ ] Show posts under Page for event after desc
+- [ ] Has fields creator, description, tags, creation_date, event_id
+- [ ] Has fields likes
+- [ ] List<>Poll nominations (separated)
+- [ ] Post vm finds nominations
+- [ ] Creator can’t delete posts. But can disable them 
+
+ProfilePage
+- Readjust the profile page options. Let show past events go into the extras menu popup
+
+PopUpItem
+- Fields: Description, IconPath? and Action
+
+PopUp
+- Takes a list of PopUp Items and puts them in its observable collection
+
+Poll:
+- Fields: event id, duration, creation date, Poll posts (List of post IDs), Description,
+- Poll image
+
+Poll page:
+- Same format as feed page, except add a section for polls you're in if existent)
+- 
+
+Event page
+- [ ] Allow multiple selection for deletion (use popup)
+- [ ] Show location and offer a link to da map (view model job)
+- [ ] View current polls there
+- [ ] Show event has stories and show event posts (owner and attendees)
+
+Settings
+- [ ] Events: Pay for event sponsorship
+- [ ] Financial: go to personal merchant dashboard 
+- [ ] Account based: edit profile, log out, delete account
+
+
+Stripe connect
+
+- [ ] Offer a website for delete users to go to find their dashboard after deleting their account
+
+Story
+- [ ] Should update db for key data before posting media
+- [ ] Should request the media 
+- [ ] Vm dictates media type to request
+- [ ] Should handle upload
+- [ ] View model controls isPhoto field
+- [ ] Vm keeps and updates seen field
+- [ ] Vm has method fetches media: takes cache parameter 
+- [ ] Story media is stored in story side cache
+- [ ] Later: setup client app to clean up cache after interval.
+- [ ] StoriesVMs group storyVMs under events. They hold event details including the image.
+- [ ] All SSVMs load on initialisation 
+- [ ] StoriesVMs have observable property currently selected item
+- [ ] SSVM has change item method that switches the current Story. returns bool to signify if it has gotten to the end or beginning
+- [ ] Function “adjuster” to so it can adjust its video player if the current story is image or nah
+- [ ] Stories View takes SSVM collection in constructor, open position for the carousel, and has tap command with an SSVM parameter
+- [ ] On  navigation, SV tells the SSVM to call add impression on its current item
+- [ ] Tap command tells SSVM to change. Tap command comes from Stories View. Call adjuster and if necessary, add impression 
+- [ ] Tap command checks if end is reached (returned as bool from SSVM). If end is reached, transition to next SSVM before calling adjuster
+- [ ] Carousel change calls adjuster
+- [ ] Story view overlays stories Page
+- [ ] Feed finds stories by checking events in this priority: owned passes, bookmarked events, liked events.
+
+Calendar service 
+
+- [ ] Singleton that bookmarks anything
+- [ ] Can add to native calendar
+- [ ] Bookmark method takes timestamp, bookmark header and bookmark description and adds to calendar
+- [ ] Delete bookmark method for uno reverso
+- [ ] Bookmark also includes page to open and query to give to page
+- [ ] Main targets: bookmarked, owned and attending events
+- [ ] Later: bookmark follower birthdays? See if you can pull data from the calendar
+- [ ] Used by EventVM in edit and create event
+- [ ] Should be used relevantly during delete event
+- [ ] Calendar Service may be used anywhere to return bookmarks for a date.
+- [ ] Calendar VM loads bookmarks for each selected date through service injection. Clicking (using maybe selection command) navigates to page highlighted by bookmark
+
+
+ Sponsor
+
+- [ ] Sponsors on feed page are randomly selected from server-maintained db collection of sponsored event ID's
+- [ ] Server also maintains events count
+- [ ] Later: tailor sponsorship to device location (permission based)
+
+
+New Story Page
+
+- [ ] Use drag and drop to allow label placement like in snap
+
+
+
+
+
+Selected story has to be set from the get go

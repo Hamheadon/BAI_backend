@@ -1,0 +1,8 @@
+Flask 
+gunicorn
+Werkzeug
+pyrebase4==4.7.1
+stripe
+firebase-admin
+requests
+

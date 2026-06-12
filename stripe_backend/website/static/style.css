@@ -1,0 +1,181 @@
+@font-face {
+    font-family: 'Dosis';
+    src: url('fonts/dosis.ttf');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'Maiden';
+    src: url('fonts/maiden.ttf');
+    font-weight: normal;
+    font-style: normal;
+}
+
+body {
+    font-family: 'Dosis', sans-serif;
+    color: #333;
+    margin: 0;
+    padding: 0;
+    
+}
+
+/* Write a CSS style that expands horizontally on click */
+.expand {
+    width: 100px;
+    transition: width 2s;
+}
+/* 
+#menu{
+    display: flex;
+    font-family: 'Dosis';
+    font-size: 20px;
+    background-color: #BFBFBF;
+    color: white;
+    border: none;
+    cursor: pointer;
+    padding: 10px 20px;
+    border-radius: 5px;
+    width: 70px;
+    height: 70px;
+    align-items: center;
+    justify-content: center;
+} */
+
+#menu {
+    display: flex;
+    list-style-type: none;
+    padding: 0;
+    margin-bottom: 40px;
+    background-color: rgb(140, 209, 140);
+    height: 70px;
+    font-size: 25px;
+}
+
+/* Style for menu items */
+#menu > li {
+    position: relative;
+}
+
+ /* Style for menu links */
+ #menu > li > a {
+    display: block;
+    padding: 15px 20px;
+    height: 40px;
+    color: white;
+    text-decoration: none;
+    background-color: rgb(140, 209, 140);
+    color: black;
+}
+
+/* Change background on hover */
+#menu > li > a:hover {
+    background-color: #555;
+    color: white;
+}
+
+/* Styles for the horizontal dropdown */
+#menu > li > ul {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    white-space: nowrap; /* Prevent line breaks */
+    padding: 0;
+    margin: 0;
+    list-style-type: none;
+    background-color: #333;
+}
+
+/* Show the dropdown on hover */
+#menu > li:hover > ul {
+    display: flex;
+}
+
+/* Style for dropdown items */
+#menu > li > ul > li > a {
+    display: block;
+    padding: 10px 20px;
+    color: white;
+    text-decoration: none;
+}
+
+/* Change background on hover in the dropdown */
+#menu > li > ul > li > a:hover {
+    background-color: #555;
+}
+
+#menu-button{
+    background-color: #BFBFBF;
+    font-family: 'Dosis', sans-serif;
+    font-size: 20px;
+    font-weight: bolder;
+    margin-right: 2vw;
+    border: none;
+    cursor: pointer;
+    padding: 10px 20px;
+    border-radius: 5px;
+    width: 70px;
+    height: 70px;
+    align-items: center;
+    justify-content: center;
+}
+
+
+h1, h2, h3{
+    font-family: 'Maiden', sans-serif;
+    color: green;
+
+}
+
+.large_header{
+    display: flex;
+    font-size: 60px;
+    font-family: 'Maiden';
+    color: green;
+    margin: 10px;
+  
+align-items: center;
+    justify-content: center;
+}
+.small_header{
+    display: flex;
+    font-size: 26px;
+    font-family: 'Dosis';
+    align-items: center;
+    justify-content: center;
+}
+
+body{
+    padding: 10px;
+}
+
+
+/* h1 {
+    color: green;
+    text-align: center;
+    font-size: 55px;
+} */
+form {
+    display: flex;
+    flex-direction: column;
+    width: 50%;
+    margin: 0 auto;
+}
+input, textarea {
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+button {
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    background-color: green;
+    color: white;
+    cursor: pointer;
+}
+p {
+    text-align: center;
+    font-size: 20px;
+}

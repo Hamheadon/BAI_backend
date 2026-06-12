@@ -1,0 +1,197 @@
+Auth / headers
+
+Authorization: Most protected endpoints expect Authorization: Bearer <idToken> (Firebase idToken).
+X-User-Id: Many checks rely on X-User-Id header (the Firebase UID).
+Helper header_is_complete(...) requires both headers and returns (token, user_id) when valid.
+Endpoints
+
+GET /, POST /, PUT /, DELETE /:
+
+Path & Method: / (all standard methods)
+Auth: none
+Purpose: basic health/test endpoint implemented by BaseEndpoint.
+Response: simple JSON message per method.
+POST /oauth/token, GET /oauth/token:
+
+Path & Method: /oauth/token (POST to exchange auth code)
+Request: fields required by access_token_args: code (str), client_id (str), redirect_uri (str), code_verifier (str). The server adds client_secret and grant_type=authorization_code and forwards to Google.
+Auth: none
+Response: JSON returned from Google OAuth token endpoint (access token, id_token, refresh token, etc.).
+Client usage: exchange authorization code obtained from Google sign-in flow.
+POST /oauth/refresh, GET /oauth/refresh:
+
+Path & Method: /oauth/refresh (POST to refresh tokens)
+Request: refresh_token (str) and client_id (str). Server adds client_secret and grant_type=refresh_token and forwards to Google.
+Auth: none
+Response: JSON from Google refresh endpoint.
+Client usage: refresh OAuth access tokens.
+POST /chats/create_chat, GET /chats/create_chat:
+
+Path & Method: /chats/create_chat (POST creates a chat)
+Required Headers: Authorization: Bearer <idToken>
+Request body (JSON): required keys: sender_id (str), members (dict of memberId -> some value), isGroupChat (bool). Optional: chat_name.
+Behavior:
+Creates chat record in RTDB (chats) and returns chatID.
+Updates chatRefs for participants (group vs single logic).
+Subscribes members' FCM tokens to the chat topic and updates fcm_data tags.
+Response: {"message":"Chat created successfully", "chatID": "<id>"} or error.
+Client notes: members must be sent as an object/dict (not a string). For one-on-one chats, server stores mapping under chatRefs/*/single. For group chats, ensure at least 2 other members.
+POST /notifications/register:
+
+Path & Method: /notifications/register
+Required Headers: Authorization: Bearer <idToken>
+Request body (JSON): user_id (str), token (FCM token)
+Behavior:
+Verifies user exists.
+Adds FCM token to fcm_data/<user_id>/tokens.
+Subscribes that token to existing fcm_data/<user_id>/tags topics.
+Response: success message or error.
+Client usage (per plan): call this on app start / auth refresh to register device tokens.
+Notification unregistration (implemented but NOT exposed):
+
+Note: class NotificationUnregistrationResource exists in code (supports POST to remove FCM token), but it is not added to the API via api.add_resource() — route not registered. To use, register it (server change).
+POST /notifications/publish:
+
+Path & Method: /notifications/publish
+Required Headers: Authorization: Bearer <idToken>, and X-User-Id (used)
+Request body (JSON): title (str), body (str), topic (str), optional data (dict)
+Behavior:
+Writes a short token_test to sensitiveData/<X-User-Id> as a test.
+Calls send_to_topic(topic, title, body, data) (db_client.send_to_topic) to publish via FCM.
+Response: {"message":"Notification sent successfully","response": <fcm response>} or error.
+Client usage: server-side notifications publishing (organiser-based topics per client plan).
+GET /verification/email, POST /verification/email:
+
+Path & Method: /verification/email
+Required Headers: Authorization: Bearer <idToken> and X-User-Id enforced by header_is_complete on GET/POST.
+GET behavior:
+Requires header X-Email to contain target email.
+Generates a numeric verification code, stores in memory email_verification_codes[user_id], and sends via send_email() (utils.send_email).
+Response: confirmation message.
+POST behavior:
+Accepts JSON {"code": <number or numeric string>}, checks it against in-memory code, and returns success/failure.
+Notes: verification codes are stored in server memory (non-persistent). Consider persisting or using DB for reliability.
+POST /account/delete:
+
+Path & Method: /account/delete (POST)
+Required Headers: Authorization: Bearer <idToken> and X-User-Id via header_is_complete
+Behavior (heavy/irreversible):
+Verifies there are no active future events owned by the user (refuses if active events found).
+Removes stories associated with the user's events.
+Removes events, fcm_data tags/tokens, ticket passes owned by the user, user folder in storage, and users/<user_id> node.
+Calls Firebase Admin to delete the user account.
+If a Stripe Connect stripe_account_id exists, attempts to call configured stripe backend delete endpoint.
+Response: success or detailed error.
+Client usage: confirm user intent; ensure events are closed/removed and refunds handled before calling.
+Implementation / behavior notes
+
+Stripe endpoints
+
+POST /stripe/onboarding/create
+
+Creates a Stripe connected account for the logged-in user.
+Stores the resulting Stripe account ID in Firebase under the user’s sensitive data.
+If the account already exists, it returns the existing account ID instead of creating a duplicate.
+GET /stripe/onboarding/create
+
+Returns an onboarding link for the existing connected account.
+Requires X-Return-URL and X-Refresh-URL headers.
+Used to continue Stripe onboarding in the browser.
+POST /stripe/onboarding/account_session
+
+Creates a Stripe Account Session for the merchant dashboard.
+Returns a client_secret for the connected account dashboard UI.
+This is what the merchant/organiser uses to view payments, disputes, refunds, and payouts.
+GET /stripe/onboarding/account_session
+
+Legacy HTML route used to render the onboarding/dashboard page when accessed through the browser.
+POST /stripe/onboarding/delete
+
+Deletes the user’s Stripe connected account.
+Also removes the stored Stripe account ID from Firebase.
+This should be called during account deletion cleanup.
+Ticket purchase / checkout flow
+These routes come from the ticketing and queue logic in stripe_backend/website/views.py:
+
+GET /stripe/
+
+Main Stripe/ticketing home page in the legacy web flow.
+GET /stripe/checkout/<id>
+
+Starts checkout for a ticket request.
+Validates the request, checks event availability, and either proceeds to Stripe checkout or sends the user into the waiting room.
+GET /stripe/checkout_redirect
+
+Redirect helper used after checkout session creation.
+GET /stripe/session-status
+
+Fetches checkout session status and customer email.
+Useful for confirming whether payment completed successfully.
+POST /stripe/test-session
+
+Test helper for checkout/session workflow.
+POST /stripe/session_completed
+
+Called when checkout completes so the backend can finalize ticket-related state.
+Queue / waiting room
+The backend includes a first-come queue model for ticket demand control.
+
+POST /stripe/lobby_data
+
+Returns the user’s current queue position for an event.
+Intended for polling from the waiting-room UI.
+GET /stripe/waiting_room/
+
+Legacy waiting room page.
+Used when the event queue is at capacity.
+Manual note:
+
+The queue is capped at 200 requests in the current Stripe backend logic.
+Users may be routed to the waiting room when demand exceeds available service capacity.
+  
+New blueprints and endpoints added by migration work
+- `/events` blueprint (app/blueprints/events)
+	- POST `/events/` — create event (auth required)
+	- GET `/events/` — list events (filters supported via query)
+	- GET `/events/<event_id>` — event detail
+	- PUT `/events/<event_id>` — update event (owner only)
+	- DELETE `/events/<event_id>` — delete event (owner only, handles refunds + cleanup)
+
+- `/tickets` blueprint (app/blueprints/tickets)
+	- POST `/tickets/request` — submit ticket purchase request (stores request)
+	- POST `/tickets/checkout/create` — create Stripe checkout session for request
+	- POST `/tickets/check_in` — check-in a ticket (organiser/server)
+	- POST `/tickets/recall` — recall tickets for a pass or event
+	- POST `/tickets/refund` — refund a ticket pass or event (simplified service)
+
+Notes:
+- Stripe webhook processing is handled at `/stripe/session_completed` and delegated to `app/services/stripe_service.process_webhook` for finalization.
+- Firebase access is centralized via `app/services/firebase_service.py` for common DB operations.
+- Notification logic is available under `/notifications` blueprint and uses `app/services/notification_service.py`.
+Event seller / organiser actions
+
+POST /stripe/delete_event
+
+POST /stripe/delete_event/<event_id>
+
+Deletes an event and handles associated ticket/payment cleanup.
+POST /stripe/new_tickets
+
+Creates new ticket inventory for an event.
+This is where ticket sale capacity changes are applied.
+POST /stripe/check_in_ticket
+
+Checks a ticket in using the relevant ticket data.
+Used by organisers or event staff at entry.
+POST /stripe/refund_ticket_pass
+
+Refunds a ticket pass.
+Uses Stripe refund handling and should be referenced when events are cancelled or tickets need to be reversed.
+POST /stripe/recall_tickets
+
+Recalls tickets from circulation.
+Useful when tickets must be invalidated or regenerated.
+POST /stripe/shift_event/<event_id>
+
+Moves a finished event into archive/cleanup state.
+Associated ticket passes and related payment state may be removed or archived.

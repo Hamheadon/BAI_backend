@@ -1,0 +1,9 @@
+Flask==3.0.3
+requests
+flask-limiter>=1.4.0
+pyrebase4
+flask-login
+flask_restful
+python-dotenv
+firebase_admin
+stripe

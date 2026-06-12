@@ -1,0 +1,7 @@
+*venv*
+*__pycache__*
+*.pyc
+*.env
+.env
+*secret_key.json
+*__pycache__*

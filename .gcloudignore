@@ -1,0 +1,4 @@
+*.venv
+*playground.py
+*test.py
+*__pycache__

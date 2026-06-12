@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>{{tile}}</title>
+    </head>
+    <body>
+        <h1>{{heading}}</h1>
+        <p>{{description}}</p>
+        {% if listed_content %}
+            <ul>
+                {% for item in listed_content %}
+                    <li>{{item}}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if has_action %}
+            <button onclick="window.location.href='{{action_url}}'">{{action_label}}</button>
+        {% endif %}
+    </body>

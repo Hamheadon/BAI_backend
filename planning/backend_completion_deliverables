@@ -1,0 +1,104 @@
+Context:
+You have an existing Flask + Firebase backend in main.py and a separate Stripe blueprint under website. The app must be reorganized into an app-factory + blueprints structure and implement the remaining endpoints required by the client-side plan (events, tickets, check-in, posts/stories/polls, chats messages, search, notification tag ops, Stripe webhooks, etc.). Use Firebase for auth/DB/storage and Stripe for payments.
+
+Goal (for the implementing agent):
+Replace the monolith with an app-factory + blueprint architecture, merge the Stripe blueprint under /stripe, and implement the remaining endpoints listed below. Keep routes thin, move business logic into service modules, remove hard-coded secrets, and add minimal tests and documentation.
+
+Task list (high-priority endpoints to implement)
+
+Events
+
+POST /events — create event (auth required)
+GET /events — list events with filters (query: tag, proximity, date range, limit, cursor)
+GET /events/<event_id> — event detail (public or restricted fields)
+PUT /events/<event_id> — update event (owner only)
+DELETE /events/<event_id> — delete event (owner only; ensure Stripe/refund flows & storage cleanup)
+Event queue / lock
+
+POST /events/<event_id>/lock — acquire lock for ticket purchase (owner or server flow)
+POST /events/<event_id>/queue/join — join purchase queue (returns queue id/position)
+GET /events/<event_id>/queue/position — return queue position for a client
+Tickets / Ticket Passes
+
+POST /tickets/request — submit ticket purchase request (creates ticket_request record)
+POST /tickets/checkout/create — create Stripe checkout session for approved request
+POST /tickets/checkout/complete — webhook-helper / finalization (confirm, write ticket_passes)
+POST /tickets/check_in — check-in a ticket using ticket id + hash (organiser auth)
+POST /tickets/recall — recall/invalidate ticket(s) (owner/server)
+POST /tickets/refund — trigger refund flow (owner/server/service)
+Stripe
+
+POST /stripe/webhooks — receive and validate Stripe events (payment_intent.succeeded, checkout.session.completed, charge.refunded, account.updated)
+Ensure existing onboarding routes are mounted under /stripe/onboarding/* (merge from onboarding.py)
+Ensure checkout/refund/recall flows call Stripe services and update Firebase consistently
+Stories / Posts / Polls
+
+POST /stories — create story (upload flow: update DB metadata, then upload)
+GET /stories?event_id= — list stories by event
+POST /posts — create event post (owner/attendee scope rules)
+GET /posts?event_id= — event posts
+POST /polls — create poll
+POST /polls/<poll_id>/vote — cast vote (idempotent per user)
+GET /polls/<poll_id>/results — poll results
+Chat messages
+
+POST /chats/<chat_id>/messages — send message (write to chats/<chat_id>/messages)
+GET /chats/<chat_id>/messages — fetch messages (pagination)
+DELETE /chats/<chat_id>/messages/<message_id> — delete message (sender or mod)
+User
+
+GET /users/<user_id> — public profile
+PUT /users/<user_id> — update profile (auth user only)
+GET /users/<user_id>/ticket_passes — list user's tickets (sensitive access control)
+Notifications
+
+POST /notifications/subscribe — subscribe to tag(s)
+POST /notifications/unsubscribe — unsubscribe tokens/tags (merge/register logic with existing /notifications/register)
+POST /notifications/publish — keep existing but move to notifications blueprint
+Search & Filters
+
+GET /search/events — search endpoint combining tag/proximity/text filters (support pagination)
+Design & Implementation requirements
+
+Architecture
+
+Use an app factory: create_app() in app/__init__.py or app_factory.py.
+Implement blueprints per domain: auth, users, notifications, chats, events, tickets, stripe, stories, polls, search.
+Keep route handlers thin; place business logic in services/ modules (e.g., services/tickets.py, services/stripe.py).
+Reuse Firebase helpers from db_client.py (move into shared/firebase.py or app/extensions.py).
+Auth & Headers
+
+Enforce Authorization: Bearer <idToken> and X-User-Id where needed. Use existing header_is_complete semantics but centralize it into a decorator @require_auth.
+Use server_user['idToken'] for privileged server operations where appropriate.
+Stripe merge
+
+Move stripe_backend/website/* into blueprints/stripe/ (or app/blueprints/stripe) and adapt imports to the new package.
+Mount the stripe blueprint under /stripe.
+Implement /stripe/webhooks and validate Stripe signatures via env var STRIPE_WEBHOOK_SECRET.
+Remove hard-coded API keys; read STRIPE_API_KEY and other secrets from env or config.
+Data integrity
+
+Ticket creation must be arithmetically verified against event inventory before committing (atomic check/update).
+Store ticket pass hashes in sensitiveData/<user_id>/tickets and only expose non-sensitive ticket metadata to clients.
+Check-in should only be writable by server/organiser and update event checked-in lists in sensitive area.
+Queueing
+
+Implement server-side queue logic as a service queue_service.py (persist queue state to server_data/* in Firebase).
+Keep the existing cap (200) configurable via environment.
+Secrets & config
+
+Move client_secret, SMTP credentials, Firebase credentials, and Stripe keys to environment variables or config.py.
+Update requirements.txt if needed (ensure stripe package present, correct casing: stripe).
+Testing & validation
+
+Add minimal tests (pytest) for critical flows: event creation, ticket purchase request -> checkout stub, webhook handler, check-in, and account deletion cleanup.
+Provide a smoke-test script or curl snippets for each new route.
+Documentation
+
+Update the backend manual (file planning/backend_manual) with the final route map and required headers for each endpoint.
+Add README.md notes about required env vars and how to run the dev server.
+Non-functional
+
+Keep changes minimal and consistent with existing patterns.
+Preserve backward compatibility for existing routes where possible (e.g., keep /oauth/*, /notifications/register, etc., but move into blueprints).
+Do not commit any real secrets.

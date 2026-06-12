@@ -1,0 +1,147 @@
+{
+    "agent_message": "I've actually opened all reads and writes for now, to make development easier. I'll add the rules later, but for now, just know that all reads and writes are open.",
+    "rules": {
+        "caps": {
+            ".read": "true",
+            ".indexOn": [
+                ".value"
+            ]
+        },
+        "chats": {
+            ".write": true,
+            "$chat": {
+                ".read": "(root.child('chats').child($chat).val() == null || data.child('members').hasChild(auth.uid)) && auth.uid != null ",
+                ".validate": "(data.val() == null || data.child('members').hasChild(auth.uid)) && auth.uid != null"
+            }
+        },
+        "events": {
+            ".read": "auth.uid != null",
+            ".indexOn": [
+                "Date",
+                "category",
+                "Creator",
+                "Name"
+            ],
+            "$event": {
+                ".write": "auth.uid == data.child('Creator').val() || (data.val() == null && auth != null) || 
+          auth.uid=='vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'","Name": {
+                    ".validate": "data.parent().val() === null || data.val() != null"
+                },
+                "ticketCatAmounts": {
+                    "$cat": {
+                        ".validate": "newData.val() > 0"
+                    }
+                },
+                "inUse": {
+                    ".validate": "data.val() == null || (data.val() == false && newData.val() == true) || (data.val() == true && newData.val() == false)"
+                }
+            }
+        },
+        "events_sensitive_data": {
+            "$event_id": {
+                ".read": "root.child('events').child($event_id).child('Creator').val() == auth.uid || auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'",
+                ".write": "root.child('events').child($event_id).child('Creator').val() == auth.uid || auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'"
+            }
+        },
+        "hobbies": {
+            ".read": true,
+            ".write": true,
+            ".indexOn": [
+                "Age",
+                "Gender",
+                "u"
+            ]
+        },
+        "posts": {
+            ".read": true,
+            ".write": true,
+            ".indexOn": [
+                "OwnerId"
+            ]
+        },
+        "queries": {
+            ".read": false,
+            "$enquiry": {
+                ".write": "! data.exists()"
+            }
+        },
+        "sensitiveData": {
+            "$user_id": {
+                ".read": "auth.uid == $user_id || auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'",
+                ".write": "auth.uid == $user_id || auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'",
+                "ticket_hashes": {
+                    ".indexOn": [
+                        ".value"
+                    ],
+                    "$ticket_id": {
+                        ".indexOn": [
+                            ".value"
+                        ]
+                    }
+                }
+            }
+        },
+        "server_data": {
+            ".read": true,
+            ".write": false
+        },
+        "stories": {
+            ".read": "auth != null",
+            ".indexOn": [
+                "eventID"
+            ],
+            "$story": {
+                ".write": "auth.uid != null && (auth.uid == data.child('creatorID').val() || data.val() == null)",
+            }
+        },
+        "stripe_IDs": {
+            "$userId": {
+                ".read": "$userId === auth.uid || data.val() == null || auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'",
+                ".write": "data.val() == null && auth.uid != null",
+            }
+        },
+        "tags": {
+            ".read": true,
+            "count": {
+                ".read": true, //TODO: add write permission
+                ".validate": "newData.val() - data.val() == 1"
+            }
+        },
+        "ticket_passes": {
+            ".indexOn": [
+                "owner",
+                "eventId"
+            ],
+            ".read": true,
+            ".write": "auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'",
+        },
+        "tickets_request_serving_queue": {
+            ".read": true,
+            //".write": "auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'"
+            ".write": true
+        },
+        "tokens": {
+            ".read": true,
+            ".write": true
+        },
+        "user_chat_refs": {
+            "$user_id": {
+                ".read": "$user_id === auth.uid || data.val() == null",
+                ".write": "auth != null && ((newData.val().length - data.val().length) == 1 || 
+          ((newData.val().length - data.val().length) == -1) && auth.uid == $user_id)"  
+            }
+            //if the chats count is decreased by one, then surely, no matter what, its the user deleting one of their chats
+        },
+        "users": {
+            ".read": true,
+            ".indexOn": [
+                "username"
+            ],
+            "$userId": {
+                ".write": "($userId == auth.uid || (data.val() == null && auth != null)) || auth.uid == 'vwOqxnpf2UhhYB0Xb7YL9WIf0tG2'",
+            }
+        },
+        "$allElse": {
+            ".read": true,
+            ".write": true
+        }

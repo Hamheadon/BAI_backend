@@ -1,0 +1,76 @@
+You are working in a Flask backend for a dotnet MAUI ticketing app that uses Firebase. The current backend is in /Volumes/Extreme SSD/CS_forever/WebDev/BAIMainBackend, and there is also a separate Stripe backend already in the repo under stripe_backend/ that needs to be merged into the main project.
+
+Your job is to redesign the backend into a clean blueprint-based Flask app, then integrate the Stripe backend into it. Do not keep the current backend as a single monolith. Use Flask app factory + blueprints + service modules.
+
+Context to keep in mind:
+- The app uses Firebase Auth, Firebase Realtime Database, Firebase Storage, and FCM notifications.
+- The client-side plan in planning/client_side_plan.txt describes the target product features.
+- The main backend currently exposes auth, chat creation, notification registration/publishing, email verification, and account deletion.
+- The Stripe backend already contains onboarding, account session, checkout, refunds, queueing, ticket check-in, and event cleanup logic.
+- The Stripe backend should be merged into the main app, not kept as a separate app.
+
+What I want you to do:
+1. Inspect the current backend structure and identify the existing route responsibilities.
+2. Reorganize the backend into blueprints by domain.
+3. Merge the Stripe backend into the main app under a dedicated blueprint namespace.
+4. Keep route names clean and consistent, ideally under prefixes like:
+   - /auth
+   - /users
+   - /notifications
+   - /chats
+   - /events
+   - /tickets
+   - /stripe
+   - /stories
+   - /polls
+   - /calendar
+5. Separate route handlers from business logic.
+6. Move reusable logic into service/helper modules.
+7. Preserve Firebase auth and DB access patterns.
+8. Replace hardcoded secrets with environment variables or config loading where possible.
+9. Identify any duplicated code between the main backend and stripe_backend and consolidate it.
+10. Produce a practical migration plan and, if appropriate, implement the structure step by step.
+
+Architecture target:
+- app factory pattern
+- blueprints for each domain
+- shared extension/config module
+- service layer for Stripe, Firebase, email, notification, and ticket logic
+- routes should be thin and delegate to services
+
+Stripe merge requirements:
+- Include onboarding for connected accounts
+- Include account session creation for merchant dashboard access
+- Include checkout session creation for ticket purchases
+- Include refund handling
+- Include ticket recall and ticket check-in flows
+- Include any necessary webhook handling for Stripe events
+- Ensure Stripe-related Firebase data is stored consistently with the main backend
+- Make sure account deletion in the main backend also cleans up Stripe-related data correctly
+
+Product/domain context from the client-side plan:
+- ticket purchase queueing
+- ticket passes with secure check-in
+- event lifecycle management
+- notifications for sales, check-ins, new events, and followers
+- chats and chat references
+- stories and event posts
+- polls
+- calendar bookmarks
+- profile and settings flows
+- event sponsorship and organizer dashboard access
+
+Expected output:
+- A blueprint/file structure proposal
+- A route map for the merged backend
+- A migration plan from the current code to the new structure
+- If you implement changes, keep them minimal, focused, and consistent with the existing codebase
+- Do not change unrelated behavior unless necessary for the merge
+
+Important constraints:
+- Use the existing workspace code as the source of truth.
+- Do not assume routes or features that are not present without checking the code.
+- Keep the backend compatible with the current client-side direction described in planning/client_side_plan.txt.
+- Prioritize maintainability and clear separation of concerns.
+
+Start by inspecting the current backend, then propose the best blueprint structure and Stripe merge plan.

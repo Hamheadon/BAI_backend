@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Lobby</title>
+  </head>
+  <body>
+    <h1>Queuedsf d Lobby for {{data{"event"}}}</h1>
+    <p id="name">hammed</p>
+    <p id="info">Hello</p>
+    <label for="file"
+      >Hey {{data["buyer"]}}, there are stil {{data["queue_position"]}} people in front of
+      you:</label
+    >
+
+    <!-- <script type="module" src="lobby.js"></script> -->
+    <progress style="height: 40px; margin-bottom: 40px;" id="queue_progress" value="0" max="{{data['queue_position']}}">32%</progress>
+
+    <button id="go_to_checkout" disabled="True">Go to checkout</button>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
+    <script>
+      var user_lobby_data = '{{data | tojson}}'
+      const initial_position = user_lobby_data["queue_position"];
+
+      function update_queue_ui() {
+        var name_tag = document.getElementById("name");
+        $.ajax({
+          url: "/lobby_data" + name_tag.innerHTML,
+          method: "POST",
+          data: user_lobby_data,
+          success: function (data) {
+            // Update the content of the #current-time span
+            //$('#current-time').text(data.time);
+            var progress_bar = document.getElementById("queue_progress");
+            progress_bar.value = initial_position - data.queue_position;
+            if (data.queue_position == 0) {
+              var checkout_button = document.getElementById("go_to_checkout");
+              checkout_button.disabled = false;
+            }
+          },
+          error: function (error) {
+            console.error("Error fetching time:", error);
+          },
+        });
+      }
+      console.log("Hellodes man");
+      setInterval(update_queue_ui, 20000);
+    </script>
+  </body>
+</html>

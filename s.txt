@@ -1,0 +1,3 @@
+https://brandairest-662116525584.europe-west2.run.app
+
+main = https://baimainbackend-662116525584.europe-west2.run.app/
